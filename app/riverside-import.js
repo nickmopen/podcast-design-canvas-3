@@ -61,6 +61,13 @@
     return !!extractManifestParam(link);
   }
 
+  // This step is scoped to LOCAL fixture media only — real Riverside/network
+  // fetching is explicitly deferred — so a track URL is usable only when it is a
+  // same-page data: or blob: source. http(s) URLs are rejected on purpose.
+  function isLocalTrackUrl(url) {
+    return typeof url === "string" && /^(data:|blob:)/i.test(url.trim());
+  }
+
   // "" for a valid, usable manifest, otherwise a creator-readable reason. On
   // success returns { ok:true, manifest:{ episode, tracks } }.
   function parseManifest(link) {
@@ -79,12 +86,15 @@
     const tracks = [];
     json.tracks.forEach(function (t) {
       if (!t || ROLES.indexOf(t.role) === -1 || seen[t.role]) return;
-      if (!t.gen && !t.url) return;
+      // Only local fixture sources are in scope: a `gen` spec or a data:/blob:
+      // URL. Remote http(s) tracks are ignored (real Riverside fetch is deferred).
+      const localUrl = isLocalTrackUrl(t.url) ? t.url : null;
+      if (!t.gen && !localUrl) return;
       seen[t.role] = true;
-      tracks.push({ role: t.role, name: t.name || t.role + ".webm", gen: t.gen || null, url: t.url || null });
+      tracks.push({ role: t.role, name: t.name || t.role + ".webm", gen: t.gen || null, url: localUrl });
     });
     if (tracks.length < 2) {
-      return { ok: false, error: "That Riverside link needs at least two speaker tracks (Host and Guest 1)." };
+      return { ok: false, error: "That Riverside link needs at least two local speaker tracks (Host and Guest 1)." };
     }
     return { ok: true, manifest: { episode: json.episode || "Imported episode", tracks: tracks } };
   }
@@ -158,8 +168,12 @@
         return { role: track.role, name: name, file: file };
       });
     }
-    // data:/blob: are same-page and need no network; http(s) is the (deferred)
-    // real-Riverside path and only works when reachable.
+    // Only local, same-page sources (data:/blob:) are resolved — these need no
+    // network. Remote http(s) media is out of scope for this step and never
+    // reaches here (parseManifest drops it).
+    if (!isLocalTrackUrl(track.url)) {
+      return Promise.reject(new Error("Only local Riverside fixture tracks are supported in this step."));
+    }
     return fetch(track.url)
       .then(function (r) { return r.blob(); })
       .then(function (blob) {
@@ -190,6 +204,7 @@
     SAMPLE_LINK: SAMPLE_LINK,
     SAMPLE_MANIFEST: SAMPLE_MANIFEST,
     isSupportedLink: isSupportedLink,
+    isLocalTrackUrl: isLocalTrackUrl,
     parseManifest: parseManifest,
     generateTrack: generateTrack,
     importFromLink: importFromLink,

@@ -44,12 +44,32 @@ test("parseManifest needs at least two valid speaker tracks", () => {
   const b64 = (obj) => Buffer.from(JSON.stringify(obj), "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const oneTrack = { tracks: [{ role: "host", gen: { color: "#111" } }] };
   assert.match(RV.parseManifest("https://x.test/s#pdc-manifest=" + b64(oneTrack)).error, /at least two/i);
-  const badRoles = { tracks: [{ role: "nope", gen: {} }, { role: "other", url: "x" }] };
-  assert.match(RV.parseManifest("https://x.test/s#pdc-manifest=" + b64(badRoles)).error, /no speaker tracks|at least two/i);
+  const badRoles = { tracks: [{ role: "nope", gen: {} }, { role: "other", url: "data:video/webm;base64,AA" }] };
+  assert.match(RV.parseManifest("https://x.test/s#pdc-manifest=" + b64(badRoles)).error, /local speaker tracks|at least two/i);
   const twoGood = { episode: "E", tracks: [{ role: "host", gen: {} }, { role: "guest1", url: "data:video/webm;base64,AA" }] };
   const ok = RV.parseManifest("https://x.test/s#pdc-manifest=" + b64(twoGood));
   assert.equal(ok.ok, true, ok.error);
   assert.deepEqual(ok.manifest.tracks.map((t) => t.role), ["host", "guest1"]);
+});
+
+test("only local track sources are in scope: http(s) track URLs are rejected", () => {
+  assert.equal(RV.isLocalTrackUrl("data:video/webm;base64,AA"), true);
+  assert.equal(RV.isLocalTrackUrl("blob:https://x.test/abc"), true);
+  assert.equal(RV.isLocalTrackUrl("https://cdn.riverside.fm/a.webm"), false);
+  assert.equal(RV.isLocalTrackUrl("http://example.com/a.webm"), false);
+  const b64 = (obj) => Buffer.from(JSON.stringify(obj), "utf8").toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  // A manifest whose only non-gen track is a remote URL drops that track, so it
+  // falls short of two usable local tracks and is rejected (network is deferred).
+  const remote = { tracks: [{ role: "host", gen: {} }, { role: "guest1", url: "https://cdn.riverside.fm/g1.webm" }] };
+  assert.match(RV.parseManifest("https://x.test/s#pdc-manifest=" + b64(remote)).error, /at least two local/i);
+  // A remote URL is stripped even when the track is otherwise kept via gen.
+  const mixed = { tracks: [
+    { role: "host", gen: {} },
+    { role: "guest1", gen: {}, url: "https://cdn.riverside.fm/g1.webm" },
+  ] };
+  const parsed = RV.parseManifest("https://x.test/s#pdc-manifest=" + b64(mixed));
+  assert.equal(parsed.ok, true, parsed.error);
+  assert.equal(parsed.manifest.tracks[1].url, null, "remote url is dropped, gen is kept");
 });
 
 test("parseManifest de-duplicates repeated roles, keeping the first", () => {
