@@ -63,6 +63,18 @@
           </div>
         </div>
 
+        <div class="import-riverside" id="import-riverside">
+          <h3 class="import-title">Or import from a Riverside link</h3>
+          <p class="hint">Paste a Riverside-style share link that encodes synced speaker tracks to fill Host, Guest 1, and Guest 2 automatically — no manual upload needed.</p>
+          <div class="import-row">
+            <input id="import-link" type="text" placeholder="https://riverside.fm/share/… (or click “Use sample link”)" aria-label="Riverside episode link" autocomplete="off" />
+            <button id="import-run" type="button">Import</button>
+            <button id="import-sample" type="button" class="import-secondary">Use sample link</button>
+          </div>
+          <p class="import-status" id="import-status" aria-live="polite"></p>
+          <p class="import-error" id="import-error" role="alert" hidden></p>
+        </div>
+
         <h2 class="step-title"><span class="num">2</span> Choose a preset or custom layout</h2>
         <div class="presets" id="presets" role="group" aria-label="Preset layouts"></div>
         <div class="templates" id="templates" role="group" aria-label="Saved custom layouts"></div>
@@ -175,6 +187,7 @@
 
     <script src="app/presets.js"></script>
     <script src="app/episode.js"></script>
+    <script src="app/riverside-import.js"></script>
     <script src="app/moments.js"></script>
     <script src="app/moment-images.js"></script>
     <script src="app/captions.js"></script>

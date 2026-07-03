@@ -274,6 +274,62 @@
     applyCaptionText(text, "pasted text");
   });
 
+  // Riverside link import: resolve a share link into real speaker tracks and
+  // feed them into the existing Host/Guest bucket → preview → export flow, then
+  // render + play immediately so the imported videos are visible right after
+  // Import. An invalid link only shows a recoverable error and never wipes the
+  // current speaker setup, preset, social links, or moments.
+  const RV = PDC.riverside;
+  let importing = false;
+  function showImportError(message) {
+    const el = $("import-error");
+    el.textContent = message || "";
+    el.hidden = !message;
+  }
+  function setImportStatus(message) {
+    $("import-status").textContent = message || "";
+  }
+  async function runImport(link) {
+    if (importing) return;
+    const trimmed = String(link == null ? "" : link).trim();
+    if (!trimmed) {
+      showImportError("Paste a Riverside share link first, or click “Use sample link”.");
+      setImportStatus("");
+      return;
+    }
+    importing = true;
+    $("import-run").disabled = true;
+    showImportError("");
+    setImportStatus("Importing speaker tracks from the Riverside link…");
+    let result;
+    try {
+      result = await RV.importFromLink(trimmed);
+    } catch (e) {
+      result = { ok: false, error: "The Riverside link could not be imported." };
+    }
+    importing = false;
+    $("import-run").disabled = false;
+    if (!result.ok) {
+      showImportError(result.error || "That Riverside link could not be imported.");
+      setImportStatus("");
+      return; // recoverable: existing setup is left untouched
+    }
+    result.tracks.forEach(function (t) {
+      ingestFile(t.role, t.file);
+    });
+    showImportError("");
+    setImportStatus("Imported " + result.tracks.length + " synced speaker tracks from the Riverside link — preview is ready.");
+    afterMediaChange();
+  }
+  $("import-run").addEventListener("click", function () {
+    runImport($("import-link").value);
+  });
+  $("import-sample").addEventListener("click", function () {
+    $("import-link").value = RV.SAMPLE_LINK;
+    showImportError("");
+    setImportStatus("Sample Riverside link loaded — click Import to load the demo speakers.");
+  });
+
   // Scrub bar: jump the shared preview timeline to any time — scheduled
   // moments show or hide immediately to match the scrubbed position.
   const scrubEl = $("scrub");
@@ -459,6 +515,9 @@
     $("caption-text").value = "";
     setCaptionStatus("");
     showCaptionError("");
+    $("import-link").value = "";
+    setImportStatus("");
+    showImportError("");
     renderMomentList();
 
     $("export-progress").hidden = true;

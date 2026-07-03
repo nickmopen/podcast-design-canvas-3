@@ -173,6 +173,34 @@ body {
 }
 .bucket-derived { flex-basis: 100%; color: var(--ok); font-size: 12px; min-height: 14px; padding-left: 130px; }
 
+/* Riverside link import --------------------------------------------------- */
+.import-riverside {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.import-title { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.import-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.import-row input[type="text"] {
+  flex: 1 1 220px; min-width: 0;
+  background: #10131d; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 13px;
+}
+.import-row button {
+  padding: 8px 14px; border-radius: 8px; border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.import-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+.import-row .import-secondary {
+  background: transparent; border: 1px solid var(--line); color: var(--ink); font-weight: 600;
+}
+.import-row .import-secondary:hover { border-color: var(--accent); }
+.import-status { margin: 8px 0 0; color: var(--ok); font-size: 12px; min-height: 14px; }
+.import-error { margin: 6px 0 0; color: #ff9b9b; font-size: 12px; }
+
 /* Presets ----------------------------------------------------------------- */
 .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 @media (max-width: 520px) { .presets { grid-template-columns: 1fr; } }
